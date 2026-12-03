@@ -61,11 +61,12 @@
 }
 .pp-hero__model {
   position: relative; z-index: 1; height: 100%; min-height: 520px;
-  background-repeat: no-repeat; background-size: contain; background-position: center bottom;
-  filter: drop-shadow(0 0 28px rgba(255,105,180,.45));
+  background-repeat: no-repeat; background-size: cover; background-position: center 18%;
 }
-.pp-hero__model--left  { background-image: url("../assets/girl-cheetah.svg"); }
-.pp-hero__model--right { background-image: url("../assets/girl-babytee.svg"); }
+.pp-hero__model--left  { background-image: url("../assets/model-1.jpg");
+  -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+.pp-hero__model--right { background-image: url("../assets/model-2.jpg");
+  -webkit-mask-image: linear-gradient(270deg, #000 60%, transparent); mask-image: linear-gradient(270deg, #000 60%, transparent); }
 .pp-hero__center { position: relative; z-index: 2; text-align: center; align-self: center; padding: 3rem 1rem; }
 .pp-hero__stars svg { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); color: #ffc4dd; animation: twinkle 3s ease-in-out infinite; }
 .pp-hero__stars svg:nth-child(2n) { animation-delay: 1.4s; }
@@ -82,7 +83,7 @@
 
 @media (max-width: 860px) {
   .pp-hero { grid-template-columns: 1fr 1fr; min-height: 0; }
-  .pp-hero__model { min-height: 0; aspect-ratio: 3 / 4; grid-row: 1; }
+  .pp-hero__model { min-height: 0; aspect-ratio: 3 / 4; grid-row: 1; -webkit-mask-image: none; mask-image: none; }
   .pp-hero__model--left { grid-column: 1; }
   .pp-hero__model--right { grid-column: 2; }
   .pp-hero__center { grid-column: 1 / -1; grid-row: 2; padding: 1.2rem 16px 2.4rem; margin-top: -3.5rem; }
@@ -132,3 +133,6 @@
 .size-table th { color: #141414; }
 
 .cat .ph svg g { fill: #ff8fc0; stroke: none; }
+
+.footer__credit { font-size: .72rem; opacity: .6; }
+.footer__credit a { text-decoration: underline; }
