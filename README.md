@@ -10,7 +10,7 @@ store's **WhatsApp** (or by email). No server or database needed.
 | `js/config.js` | WhatsApp number, phone, email, location, social media links, delivery fees, currency rates, payment methods |
 | `js/products.js` | Products: name, price (USD), sizes, colours, description, photo |
 | `images/` | Put product photos here (create the folder), then set `image: "images/your-photo.jpg"` on the product |
-| `assets/models.webp` | Hero model photos |
+| `assets/girl-*.svg` | Hero illustrations |
 
 ## Before going live
 1. In `js/config.js` replace the WhatsApp number (`15550123456`), email and the social links with the real ones.
