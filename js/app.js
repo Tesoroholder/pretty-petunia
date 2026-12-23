@@ -101,9 +101,9 @@
 
   /* ---------- Products ---------- */
   // Words must match from their start, so "men" does not find "women".
-  const EXTRA = { pants: "trousers", tops: "tee tshirt", jackets: "outerwear", suits: "formal" };
+  const EXTRA = { pants: "trousers", tops: "tee tshirt", jackets: "outerwear", innerwear: "inners inner underwear undies", briefs: "panties knickers", sleepwear: "pajamas pyjamas nightwear" };
   const index = Object.fromEntries(PRODUCTS.map((p) =>
-    [p.id, " " + [p.name, labelOf(p), typeOf(p)?.label, EXTRA[p.category], ...(p.colors || []).map((c) => c.name)].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ")]));
+    [p.id, " " + [p.name, labelOf(p), typeOf(p)?.label, EXTRA[p.category], EXTRA[p.type], ...(p.colors || []).map((c) => c.name)].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ")]));
   const words = () => state.query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
   function visibleProducts() {
@@ -154,7 +154,7 @@
     const [d, c, t] = state.path || [];
     const dept = d && deptOf(d), cat = c && dept.cats.find((x) => x.id === c), type = t && cat.subs.find((x) => x.id === t);
 
-    $("#shopTitle").textContent = q ? `Results for “${state.query.trim()}”` : home ? "New In" : type ? (cat.id === "dresses" ? `${type.label} Dresses` : `${type.label} ${cat.label}`) : cat ? cat.label : dept ? dept.label : "All Products";
+    $("#shopTitle").textContent = q ? `Results for “${state.query.trim()}”` : home ? "New In" : type ? (cat.id === "dresses" ? `${type.label} Dresses` : cat.id === "innerwear" ? type.label : `${type.label} ${cat.label}`) : cat ? cat.label : dept ? dept.label : "All Products";
     $("#crumbs").innerHTML = home || q ? "" : ['<a href="#top">Home</a>',
       dept && `<a href="${href(d)}">${esc(dept.label)}</a>`,
       cat && `<a href="${href(d, c)}">${esc(cat.label)}</a>`,

@@ -34,7 +34,7 @@ body[data-view="home"] .browse-only, body[data-view="browse"] .home-only { displ
 .header { background: #fff; backdrop-filter: none; border-bottom: 1px solid var(--line); }
 .header__inner { grid-template-columns: 1fr auto 1fr; min-height: 72px; }
 .header__left { display: flex; align-items: center; gap: 1.2rem; margin-left: -10px; }
-.nav { gap: 1.6rem; font-weight: 400; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+.nav { gap: 1.3rem; white-space: nowrap; font-weight: 400; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
 .nav a::after { height: 1px; }
 .nav a.active::after { width: 100%; }
 .logo { font-family: var(--script); font-size: clamp(1.15rem, 2.6vw, 2.1rem); line-height: 1; text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; }
@@ -161,6 +161,7 @@ a.contact-card:hover { transform: none; border-color: #000; }
 .form input:focus, .form select:focus, .form textarea:focus { box-shadow: none; }
 .summary { background: #f7f7f7; }
 
+@media (max-width: 1180px) { .nav { display: none; } }
 @media (max-width: 1000px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) {
   .container { width: calc(100% - 28px); }
