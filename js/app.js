@@ -11,13 +11,17 @@
   };
 
   const byId = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
-  const catLabel = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
+  const deptOf = (id) => COLLECTION.find((d) => d.id === id);
+  const catOf = (p) => deptOf(p.dept)?.cats.find((c) => c.id === p.category);
+  const typeOf = (p) => catOf(p)?.subs?.find((s) => s.id === p.type);
+  const labelOf = (p) => [deptOf(p.dept)?.label, catOf(p)?.label].filter(Boolean).join(" / ");
+  const LOCAL = "Ghana"; // shipping group treated as domestic
 
   const state = {
-    currency: store.get("currency", STORE.base),
+    currency: store.get("cur", STORE.base),
     cart: store.get("cart", []).filter((l) => byId[l.id]),
     wish: store.get("wish", []).filter((id) => byId[id]),
-    filter: "all",
+    path: null, // null = home page, [] = everything, or [dept, category, type]
     query: "",
     sort: "featured",
   };
@@ -36,8 +40,7 @@
   /* ---------- WhatsApp / links ---------- */
   const waUrl = (text) => `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(text)}`;
   function openExternal(url) {
-    const w = window.open(url, "_blank", "noopener");
-    if (!w) location.href = url;
+    window.open(url, "_blank", "noopener");
   }
   function wireStaticLinks() {
     $$("[data-wa]").forEach((a) => {
@@ -66,53 +69,51 @@
     $("#year").textContent = new Date().getFullYear();
   }
 
-  /* ---------- Placeholder artwork ---------- */
-  const SHAPES = {
-    dresses: '<path d="M40 8h20l-1 14c9 6 11 15 8 23l15 47H18l15-47c-3-8-1-17 8-23z"/><path d="M33 45h34" stroke="rgba(255,255,255,.5)" stroke-width="3" fill="none"/>',
-    tops: '<path d="M30 16l12-6c3 6 13 6 16 0l12 6 16 16-11 11-9-6v50H34V37l-9 6-11-11z"/>',
-    bottoms: '<path d="M30 10h40l6 82H58l-8-56-8 56H24z"/><path d="M30 18h40" stroke="rgba(255,255,255,.5)" stroke-width="3"/>',
-    sets: '<path d="M33 6l9-4c2 4 14 4 16 0l9 4 12 12-8 8-6-4v18H35V22l-6 4-8-8z"/><path d="M35 50h30l5 46H56l-6-30-6 30H30z"/>',
-    shoes: '<path d="M10 66c12 0 26-8 36-22 4-6 11-8 16-3l24 26c4 5 1 11-5 11H58c-7 0-12-5-17-5-7 0-12 7-24 7h-6c-5 0-6-14-1-14z"/><path d="M74 78l3 16h7l-1-16z"/>',
-    bags: '<path d="M36 40c0-26 28-26 28 0" fill="none" stroke-width="5" stroke="currentColor"/><path d="M18 40h64l-6 50H24z"/><rect x="45" y="50" width="10" height="6" rx="2" fill="#d4af37"/>',
-    accessories: '<circle cx="30" cy="52" r="16"/><circle cx="70" cy="52" r="16"/><path d="M46 50c3-4 5-4 8 0" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 46 6 38M86 46l8-8" stroke="currentColor" stroke-width="4"/>',
-  };
-  SHAPES.tees = SHAPES.tops; SHAPES.vintage = SHAPES.tops; SHAPES.outerwear = SHAPES.tops;
-  function isLight(hex) {
-    const n = parseInt(hex.replace("#", ""), 16);
-    const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-    return (r * 299 + g * 587 + b * 114) / 1000 > 200;
-  }
-  function art(p, colorHex) {
-    const hex = colorHex || (p.colors && p.colors[0] ? p.colors[0].hex : "#8b1a4a");
-    const stroke = isLight(hex) ? ' stroke="#d9b3c4" stroke-width="1.5"' : "";
-    return `<svg viewBox="0 0 100 100" aria-hidden="true" style="color:${hex}"><g fill="${hex}"${stroke}>${SHAPES[p.category] || SHAPES.dresses}</g></svg>`;
-  }
-  function media(p, colorHex) {
-    const bg = "background:radial-gradient(circle at 50% 40%,#fff 0%,#fde8f1 55%,#f9cfe0 100%)";
-    if (p.image) {
-      return `<div class="ph" style="${bg}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.fb))" data-fb='${art(p, colorHex).replace(/'/g, "&#39;")}'></div>`;
-    }
-    return `<div class="ph" style="${bg}">${art(p, colorHex)}</div>`;
+  /* ---------- Photos ---------- */
+  const noPhoto = '<svg aria-hidden="true"><use href="#i-hanger"/></svg>';
+  function media(p) {
+    if (!p.image) return `<div class="ph">${noPhoto}</div>`;
+    return `<div class="ph"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb='${noPhoto}'></div>`;
   }
 
-  /* ---------- Categories ---------- */
-  function renderCategories() {
-    $("#catGrid").innerHTML = CATEGORIES.map((c) => {
-      const sample = PRODUCTS.find((p) => p.category === c.id);
-      return `<button class="cat" data-cat="${c.id}">${sample ? media(sample) : ""}<span class="cat__label">${c.label} →</span></button>`;
+  /* ---------- Menu & home page ---------- */
+  const href = (...path) => "#" + path.join("/");
+  let menuDept = COLLECTION[0].id;
+  function renderMenu() {
+    $("#menuTabs").innerHTML = COLLECTION.map((d) =>
+      `<button class="menu__tab${d.id === menuDept ? " active" : ""}" data-menu="${d.id}" aria-pressed="${d.id === menuDept}">${esc(d.label)}</button>`).join("");
+    const d = deptOf(menuDept);
+    $("#menuList").innerHTML = `<li><a href="${href(d.id)}">View all</a></li>` + d.cats.map((c) =>
+      `<li><a href="${href(d.id, c.id)}">${esc(c.label)}</a>${c.subs ? `<ul>${c.subs.map((s) =>
+        `<li><a href="${href(d.id, c.id, s.id)}">${esc(s.label)}</a></li>`).join("")}</ul>` : ""}</li>`).join("");
+  }
+  function renderHome() {
+    $("#deptPanels").innerHTML = COLLECTION.map((d) =>
+      `<a class="panel" href="${href(d.id)}"><img src="${esc(d.image)}" alt=""><span>${esc(d.label)}</span></a>`).join("");
+    const w = COLLECTION[0], dresses = w.cats.find((c) => c.id === "dresses");
+    $("#dressTypes").innerHTML = (dresses?.subs || []).map((s) => {
+      const p = PRODUCTS.find((x) => x.dept === w.id && x.category === dresses.id && x.type === s.id);
+      return p ? `<a class="tile" href="${href(w.id, dresses.id, s.id)}">${media({ ...p, name: s.label + " dresses" })}<span>${esc(s.label)}</span></a>` : "";
     }).join("");
-    $("#footerCats").innerHTML = CATEGORIES.map((c) => `<li><a href="#shop" data-cat="${c.id}">${c.label}</a></li>`).join("");
-    $("#filterChips").innerHTML = [{ id: "all", label: "All" }, ...CATEGORIES]
-      .map((c) => `<button class="chip${c.id === "all" ? " active" : ""}" data-filter="${c.id}">${c.label}</button>`).join("");
+    $("#footerCats").innerHTML = COLLECTION.map((d) => `<li><a href="${href(d.id)}">${esc(d.label)}</a></li>`).join("") + '<li><a href="#shop">View all</a></li>';
   }
 
   /* ---------- Products ---------- */
+  // Words must match from their start, so "men" does not find "women".
+  const EXTRA = { pants: "trousers", tops: "tee tshirt", jackets: "outerwear", suits: "formal" };
+  const index = Object.fromEntries(PRODUCTS.map((p) =>
+    [p.id, " " + [p.name, labelOf(p), typeOf(p)?.label, EXTRA[p.category], ...(p.colors || []).map((c) => c.name)].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ")]));
+  const words = () => state.query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
   function visibleProducts() {
-    const q = state.query.trim().toLowerCase();
-    let list = PRODUCTS.filter((p) =>
-      (state.filter === "all" || p.category === state.filter) &&
-      (!q || (p.name + " " + catLabel[p.category] + " " + (p.colors || []).map((c) => c.name).join(" ")).toLowerCase().includes(q))
-    );
+    const q = words();
+    let list;
+    if (q.length) list = PRODUCTS.filter((p) => q.every((w) => index[p.id].includes(" " + w)));
+    else if (!state.path) list = PRODUCTS.filter((p) => p.badge === "New");
+    else {
+      const [d, c, t] = state.path;
+      list = PRODUCTS.filter((p) => (!d || p.dept === d) && (!c || p.category === c) && (!t || p.type === t));
+    }
     if (state.sort === "low") list = [...list].sort((a, b) => a.price - b.price);
     if (state.sort === "high") list = [...list].sort((a, b) => b.price - a.price);
     if (state.sort === "new") list = [...list].sort((a, b) => (b.badge === "New") - (a.badge === "New"));
@@ -122,27 +123,78 @@
   function priceHtml(p) {
     return `<div class="price"><strong>${fmt(p.price)}</strong>${p.oldPrice ? `<s>${fmt(p.oldPrice)}</s>` : ""}</div>`;
   }
-  function renderProducts() {
-    const list = visibleProducts();
-    $("#productGrid").innerHTML = list.map((p) => {
-      const on = state.wish.includes(p.id);
-      return `<article class="card" data-id="${p.id}">
+  function card(p) {
+    const on = state.wish.includes(p.id);
+    return `<article class="card" data-id="${p.id}">
         <div class="card__media" data-open="${p.id}">
           ${media(p)}
           ${p.badge ? `<span class="badge badge--${esc(p.badge)}">${esc(p.badge)}</span>` : ""}
-          <button class="wish-toggle${on ? " on" : ""}" data-wish="${p.id}" aria-label="${on ? "Remove from" : "Add to"} wishlist"><svg><use href="#i-heart${on ? "-fill" : ""}"/></svg></button>
         </div>
         <div class="card__body">
-          <span class="card__cat">${catLabel[p.category]}</span>
-          <h3 class="card__name" data-open="${p.id}">${esc(p.name)}</h3>
+          <h3 class="card__name"><button data-open="${p.id}">${esc(p.name)}</button></h3>
+          <button class="wish-toggle${on ? " on" : ""}" data-wish="${p.id}" aria-label="${on ? "Remove from" : "Add to"} wishlist"><svg><use href="#i-heart${on ? "-fill" : ""}"/></svg></button>
           ${priceHtml(p)}
-          <div class="swatches">${(p.colors || []).map((c) => `<span class="swatch-dot" style="background:${c.hex}" title="${esc(c.name)}"></span>`).join("")}</div>
-          <div class="card__add"><button class="btn btn--ghost" data-open="${p.id}">Choose options</button></div>
         </div>
       </article>`;
+  }
+  // Split a page into its next level: all > departments > types > styles.
+  function groups() {
+    const [d, c, t] = state.path;
+    if (t) return null;
+    if (!d) return COLLECTION.map((x) => ({ ...x, path: [x.id], has: (p) => p.dept === x.id }));
+    if (!c) return deptOf(d).cats.map((x) => ({ ...x, path: [d, x.id], has: (p) => p.category === x.id }));
+    return deptOf(d).cats.find((x) => x.id === c).subs?.map((x) => ({ ...x, path: [d, c, x.id], has: (p) => p.type === x.id })) || null;
+  }
+  function renderProducts() {
+    const q = words().length > 0;
+    const home = !state.path && !q;
+    document.body.dataset.view = home ? "home" : "browse";
+    const list = visibleProducts();
+    const [d, c, t] = state.path || [];
+    const dept = d && deptOf(d), cat = c && dept.cats.find((x) => x.id === c), type = t && cat.subs.find((x) => x.id === t);
+
+    $("#shopTitle").textContent = q ? `Results for “${state.query.trim()}”` : home ? "New In" : type ? (cat.id === "dresses" ? `${type.label} Dresses` : `${type.label} ${cat.label}`) : cat ? cat.label : dept ? dept.label : "All Products";
+    $("#crumbs").innerHTML = home || q ? "" : ['<a href="#top">Home</a>',
+      dept && `<a href="${href(d)}">${esc(dept.label)}</a>`,
+      cat && `<a href="${href(d, c)}">${esc(cat.label)}</a>`,
+      type && `<span>${esc(type.label)}</span>`].filter(Boolean).join(" / ");
+    const link = (label, path, active) => `<a class="chip${active ? " active" : ""}"${active ? ' aria-current="page"' : ""} href="${path}">${esc(label)}</a>`;
+    $("#catLinks").innerHTML = home || q ? "" : dept
+      ? link("View all", href(d), !cat) + dept.cats.map((x) => link(x.label, href(d, x.id), x === cat)).join("")
+      : link("View all", "#shop", true) + COLLECTION.map((x) => link(x.label, href(x.id), false)).join("");
+    $("#typeLinks").innerHTML = !q && cat?.subs ? link("All", href(d, c), !type) + cat.subs.map((x) => link(x.label, href(d, c, x.id), x === type)).join("") : "";
+    $$(".nav a").forEach((a) => a.classList.toggle("active", !q && a.getAttribute("href") === "#" + d));
+    $("#shopCount").textContent = home ? "" : `${list.length} item${list.length === 1 ? "" : "s"}`;
+
+    const split = !home && !q && state.sort === "featured" && groups();
+    const grid = (items) => `<div class="product-grid">${items.map(card).join("")}</div>`;
+    $("#products").innerHTML = !split ? grid(list) : split.map((g) => {
+      const items = list.filter(g.has);
+      return items.length ? `<section class="group"><div class="group__head"><h3>${esc(g.label)}</h3><a href="${href(...g.path)}">View all (${items.length})</a></div>${grid(d ? items : items.slice(0, 8))}</section>` : "";
     }).join("");
     $("#emptyState").hidden = list.length > 0;
+    document.title = home ? PAGE_TITLE : `${$("#shopTitle").textContent}${cat ? " – " + dept.label : ""} | ${STORE.name}`;
   }
+
+  /* ---------- Pages (each section has its own link, e.g. #women/dresses/midi) ---------- */
+  const PAGE_TITLE = document.title;
+  function route(first) {
+    const raw = location.hash.slice(1);
+    const [d, c, t] = raw.split("/");
+    const dept = deptOf(d);
+    if (dept) {
+      const cat = dept.cats.find((x) => x.id === c);
+      const type = cat?.subs?.find((x) => x.id === t);
+      state.path = [d, cat && c, type && t].filter(Boolean);
+    } else if (raw === "shop") state.path = [];
+    else if (raw === "" || raw === "top") state.path = null;
+    else { if (first) renderProducts(); return; } // ordinary link such as #shipping
+    if (dept) { menuDept = d; renderMenu(); }
+    state.query = ""; $("#searchInput").value = "";
+    renderProducts();
+    if (!first || raw) window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  window.addEventListener("hashchange", () => route());
 
   /* ---------- Product modal ---------- */
   let pd = null;
@@ -155,30 +207,29 @@
   }
   function renderPd() {
     const { p, size, color, qty } = pd;
-    const colorHex = (p.colors.find((c) => c.name === color) || {}).hex;
     const on = state.wish.includes(p.id);
-    const clothing = !["shoes", "accessories"].includes(p.category);
+    const clothing = !["shoes", "bags", "accessories"].includes(p.category);
     $("#pdContent").innerHTML = `
-      <div class="pd__media">${media(p, colorHex)}</div>
+      <div class="pd__media">${media(p)}</div>
       <div class="pd__info">
-        <span class="card__cat">${catLabel[p.category]}${p.badge ? " • " + esc(p.badge) : ""}</span>
+        <span class="card__cat">${esc(labelOf(p))}${p.badge ? " • " + esc(p.badge) : ""}</span>
         <h3>${esc(p.name)}</h3>
         ${priceHtml(p)}
         <p class="pd__desc">${esc(p.description || "")}</p>
-        ${p.colors.length ? `<div><div class="opt-label">Color: ${esc(color)}</div>
+        ${p.colors.length ? `<div><div class="opt-label">Colour: ${esc(color)}</div>
           <div class="opts">${p.colors.map((c) => `<button class="opt opt--color${c.name === color ? " active" : ""}" data-color="${esc(c.name)}"><i style="background:${c.hex}"></i>${esc(c.name)}</button>`).join("")}</div></div>` : ""}
         <div><div class="opt-label"><span>Size${size ? ": " + esc(size) : ""}</span>${p.sizes.length > 1 ? `<a href="#size-guide" data-close>Size guide</a>` : ""}</div>
           <div class="opts">${p.sizes.map((s) => `<button class="opt${s === size ? " active" : ""}" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
         <div class="pd__actions">
           <div class="qty"><button data-q="-1" aria-label="Decrease">−</button><span>${qty}</span><button data-q="1" aria-label="Increase">+</button></div>
           <button class="btn btn--primary" id="pdAdd"><svg class="ico"><use href="#i-bag"/></svg> Add to Bag</button>
-          <button class="icon-btn wish-toggle${on ? " on" : ""}" style="position:static;box-shadow:0 0 0 1.5px var(--line)" data-wish="${p.id}" aria-label="Wishlist"><svg><use href="#i-heart${on ? "-fill" : ""}"/></svg></button>
+          <button class="icon-btn wish-toggle${on ? " on" : ""}" data-wish="${p.id}" aria-label="Wishlist"><svg><use href="#i-heart${on ? "-fill" : ""}"/></svg></button>
         </div>
         <button class="btn btn--whatsapp" id="pdWa"><svg class="ico"><use href="#i-whatsapp"/></svg> Ask / Order this on WhatsApp</button>
         <div class="pd__perks">
-          <span><svg class="ico"><use href="#i-truck"/></svg> Fast shipping across the USA — free over $75</span>
-          <span><svg class="ico"><use href="#i-globe"/></svg> International shipping available</span>
-          ${clothing ? `<span><svg class="ico"><use href="#i-ruler"/></svg> Not sure about size? DM us your measurements</span>` : ""}
+          <span><svg class="ico"><use href="#i-truck"/></svg> ${freeText()}</span>
+          <span><svg class="ico"><use href="#i-globe"/></svg> We also deliver outside Ghana</span>
+          ${clothing ? `<span><svg class="ico"><use href="#i-ruler"/></svg> Not sure about size? Send us your measurements on WhatsApp</span>` : ""}
         </div>
       </div>`;
   }
@@ -195,7 +246,7 @@
       openLayer("#cartDrawer");
     } else if (t.id === "pdWa") {
       const p = pd.p;
-      openExternal(waUrl(`Hi Pretty Petunia! I'm interested in:\n\n*${p.name}*\nPrice: ${fmt(p.price)}\nColor: ${pd.color || "-"}\nSize: ${pd.size || "(please advise)"}\nQty: ${pd.qty}\n\nIs it available?`));
+      openExternal(waUrl(`Hi Pretty Petunia! I'm interested in:\n\n*${p.name}*\nPrice: ${fmt(p.price)}\nColour: ${pd.color || "-"}\nSize: ${pd.size || "(please advise)"}\nQty: ${pd.qty}\n\nIs it available?`));
     }
   });
 
@@ -218,7 +269,7 @@
       const p = byId[id];
       return `<div class="line-item">
         <div class="line-item__img">${media(p)}</div>
-        <div><p class="line-item__name">${esc(p.name)}</p><p class="line-item__meta">${catLabel[p.category]}</p>
+        <div><p class="line-item__name">${esc(p.name)}</p><p class="line-item__meta">${esc(labelOf(p))}</p>
           <button class="btn btn--primary" style="padding:.4em 1em;font-size:.78rem" data-open="${p.id}">Choose options</button></div>
         <div><div class="line-item__price">${fmt(p.price)}</div><button class="link-btn" data-wish="${p.id}">Remove</button></div>
       </div>`;
@@ -245,14 +296,13 @@
     $("#cartHeadCount").textContent = n ? `(${n})` : "";
     $("#cartFoot").hidden = !n;
     if (!n) {
-      box.innerHTML = `<div class="drawer-empty"><svg><use href="#i-bag"/></svg><p>Your bag is empty.</p><button class="btn btn--primary" data-close data-goto="#shop">Start Shopping</button></div>`;
+      box.innerHTML = `<div class="drawer-empty"><svg><use href="#i-bag"/></svg><p>Your bag is empty.</p><button class="btn btn--primary" data-close>Start Shopping</button></div>`;
       return;
     }
     box.innerHTML = state.cart.map((l) => {
       const p = byId[l.id];
-      const hex = (p.colors.find((c) => c.name === l.color) || {}).hex;
       return `<div class="line-item" data-key="${esc(l.key)}">
-        <div class="line-item__img">${media(p, hex)}</div>
+        <div class="line-item__img">${media(p)}</div>
         <div>
           <p class="line-item__name">${esc(p.name)}</p>
           <p class="line-item__meta">${l.color ? esc(l.color) + " • " : ""}Size ${esc(l.size)}</p>
@@ -288,10 +338,15 @@
 
   /* ---------- Shipping info ---------- */
   function zoneFee(z, sub) { return z.freeOver && sub >= z.freeOver ? 0 : z.fee; }
+  function freeText() {
+    const z = STORE.shipping.find((x) => x.group === LOCAL && x.freeOver);
+    return z ? `Free delivery in ${z.label} on orders over ${fmt(z.freeOver)}` : "Delivery across Ghana";
+  }
   function renderShipping() {
+    $$(".js-free").forEach((el) => (el.textContent = freeText()));
     const li = (z) => `<li><span>${esc(z.label)}<small>${esc(z.days)}</small></span><strong>${fmt(z.fee)}${z.freeOver ? `<small>Free over ${fmt(z.freeOver)}</small>` : ""}</strong></li>`;
-    $("#shipLocal").innerHTML = STORE.shipping.filter((z) => z.group === "USA").map(li).join("");
-    $("#shipIntl").innerHTML = STORE.shipping.filter((z) => z.group !== "USA").map(li).join("") ;
+    $("#shipLocal").innerHTML = STORE.shipping.filter((z) => z.group === LOCAL).map(li).join("");
+    $("#shipIntl").innerHTML = STORE.shipping.filter((z) => z.group !== LOCAL).map(li).join("") ;
     $("#payRow").innerHTML = STORE.payments.map((p) => `<span>${esc(p)}</span>`).join("");
   }
 
@@ -299,16 +354,26 @@
   const form = $("#checkoutForm");
   const scope = () => form.scope.value;
   function fillZones() {
-    const local = scope() === "USA";
-    const zones = STORE.shipping.filter((z) => (z.group === "USA") === local);
+    const local = scope() === LOCAL;
+    const zones = STORE.shipping.filter((z) => (z.group === LOCAL) === local);
     $("#zoneSelect").innerHTML = zones.map((z) => `<option value="${z.id}">${esc(z.label)} — ${fmt(zoneFee(z, subtotal()))}</option>`).join("");
     $("#countryField").hidden = local;
+    $("#gpsField").hidden = !local;
+    if (!local) form.gps.value = "";
+    $("#cityLabel").textContent = local ? "Town & region*" : "City & postcode*";
+    $("#addressLabel").textContent = local ? "Address / landmark*" : "Street address*";
     form.country.required = !local;
-    $("#paymentSelect").innerHTML = STORE.payments
-      .filter((p) => local || !/cash on delivery/i.test(p))
-      .map((p) => `<option${!local && /paypal/i.test(p) ? " selected" : ""}>${esc(p)}</option>`).join("");
-    form.phone.placeholder = local ? "+1 …" : "+44 / +234 / +233 …";
+    fillPayments();
+    form.phone.placeholder = local ? "e.g. 024 123 4567" : "With country code, e.g. +44 …";
     renderSummary();
+  }
+  // Cash on delivery is only offered in the "accra" zone.
+  function fillPayments() {
+    const local = scope() === LOCAL, chosen = form.payment.value;
+    $("#paymentSelect").innerHTML = STORE.payments
+      .filter((p) => form.zone.value === "accra" || !/cash on delivery/i.test(p))
+      .filter((p) => !local || !/international/i.test(p))
+      .map((p) => `<option${p === chosen || (!chosen && !local && /paypal/i.test(p)) ? " selected" : ""}>${esc(p)}</option>`).join("");
   }
   function currentZone() { return STORE.shipping.find((z) => z.id === form.zone.value) || STORE.shipping[0]; }
   function totals() {
@@ -319,7 +384,7 @@
   }
   function renderSummary() {
     const { sub, z, ship, total } = totals();
-    const intl = z.group !== "USA";
+    const intl = z.group !== LOCAL;
     $("#checkoutSummary").innerHTML = `
       ${state.cart.map((l) => `<div class="row"><span>${esc(byId[l.id].name)} × ${l.qty}</span><span>${fmt(byId[l.id].price * l.qty)}</span></div>`).join("")}
       <div class="row" style="margin-top:.3rem"><span>Subtotal</span><strong>${fmt(sub)}</strong></div>
@@ -329,7 +394,7 @@
   }
   form.addEventListener("change", (e) => {
     if (e.target.name === "scope") fillZones();
-    if (e.target.name === "zone") renderSummary();
+    if (e.target.name === "zone") { fillPayments(); renderSummary(); }
   });
 
   function validate() {
@@ -349,20 +414,20 @@
     const ref = "PP-" + Date.now().toString(36).toUpperCase().slice(-6);
     const lines = state.cart.map((l, i) => {
       const p = byId[l.id];
-      return `${i + 1}. ${p.name}\n    Color: ${l.color || "-"} | Size: ${l.size} | Qty: ${l.qty}\n    ${fmt(p.price * l.qty)}`;
+      return `${i + 1}. ${p.name}\n    Colour: ${l.color || "-"} | Size: ${l.size} | Qty: ${l.qty}\n    ${fmt(p.price * l.qty)}`;
     });
     const cur = state.currency !== STORE.base ? ` (≈ ${fmt(total, STORE.base)})` : "";
     return {
       ref,
       text: [
-        `🛍️ *NEW ORDER — Pretty Petunia*`,
+        `*NEW ORDER — Pretty Petunia*`,
         `Order ref: *${ref}*`,
         ``,
         `*Items*`,
         ...lines,
         ``,
         `Subtotal: ${fmt(sub)}`,
-        `Delivery (${z.label}): ${ship ? fmt(ship) : "FREE"}${z.group !== "USA" ? " (estimate)" : ""}`,
+        `Delivery (${z.label}): ${ship ? fmt(ship) : "FREE"}${z.group !== LOCAL ? " (estimate)" : ""}`,
         `*Total: ${fmt(total)}*${cur}`,
         ``,
         `*Customer*`,
@@ -370,15 +435,16 @@
         `Phone/WhatsApp: ${f.phone}`,
         f.email ? `Email: ${f.email}` : null,
         ``,
-        `*Delivery* — ${f.scope === "USA" ? "🇺🇸 Domestic (USA)" : "🌍 International"}`,
-        f.scope !== "USA" ? `Country: ${f.country}` : null,
-        `City/Town: ${f.city}`,
+        `*Delivery* — ${f.scope === LOCAL ? "🇬🇭 Within Ghana" : "🌍 International"}`,
+        f.scope !== LOCAL ? `Country: ${f.country}` : null,
+        `${f.scope === LOCAL ? "Town & Region" : "City"}: ${f.city}`,
         `Address: ${f.address}`,
+        f.gps ? `GhanaPost GPS: ${f.gps}` : null,
         ``,
         `Payment: ${f.payment}`,
         f.notes ? `Notes: ${f.notes}` : null,
         ``,
-        `Please confirm availability and payment details. Thank you! 💕`,
+        `Please confirm availability and payment details. Thank you!`,
       ].filter((x) => x !== null).join("\n"),
     };
   }
@@ -397,7 +463,7 @@
   });
   function afterOrder(ref) {
     $("#checkoutSummary").innerHTML = `
-      <strong style="color:var(--wine)">Almost done! 🎉</strong>
+      <strong style="color:var(--wine)">Almost done</strong>
       <span>Your order <b>${ref}</b> has been prepared. Press <b>Send</b> in WhatsApp (or your email app) to submit it. We'll reply to confirm stock, delivery and payment.</span>
       <button type="button" class="btn btn--primary" id="clearAfter" style="margin-top:.4rem">I've sent it — clear my bag</button>`;
     $("#clearAfter").addEventListener("click", () => {
@@ -443,7 +509,7 @@
     sel.innerHTML = Object.keys(STORE.currencies).map((c) => `<option value="${c}"${c === state.currency ? " selected" : ""}>${c}</option>`).join("");
     sel.addEventListener("change", () => {
       state.currency = sel.value;
-      store.set("currency", state.currency);
+      store.set("cur", state.currency);
       renderAll();
       if (pd && $("#productModal").classList.contains("open")) renderPd();
       if ($("#checkoutModal").classList.contains("open")) fillZones();
@@ -454,30 +520,20 @@
   function renderAll() { renderProducts(); renderCart(); renderWish(); renderShipping(); updateCounts(); }
 
   /* ---------- Global events ---------- */
-  function setFilter(id) {
-    state.filter = id;
-    $$(".chip").forEach((c) => c.classList.toggle("active", c.dataset.filter === id));
-    renderProducts();
-  }
   document.addEventListener("click", (e) => {
     const t = e.target;
     const wish = t.closest("[data-wish]");
     if (wish) { e.preventDefault(); e.stopPropagation(); toggleWish(wish.dataset.wish); return; }
     const open = t.closest("[data-open]");
     if (open) { openProduct(open.dataset.open); return; }
-    const cat = t.closest("[data-cat]");
-    if (cat) { e.preventDefault(); setFilter(cat.dataset.cat); $("#shop").scrollIntoView({ behavior: "smooth" }); return; }
-    const chip = t.closest("[data-filter]");
-    if (chip) { setFilter(chip.dataset.filter); return; }
+    const tab = t.closest("[data-menu]");
+    if (tab) { menuDept = tab.dataset.menu; renderMenu(); $("#menuTabs .active").focus(); return; }
+    if (t.closest("#menuDrawer a")) { closeLayers(true); return; }
     if (t.closest("[data-close]") || t === $("#overlay")) {
-      const go = t.closest("[data-goto]")?.dataset.goto;
       const anchor = t.closest('a[href^="#"]');
       closeLayers();
-      if (go) $(go).scrollIntoView({ behavior: "smooth" });
       if (anchor) { e.preventDefault(); $(anchor.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" }); }
-      return;
     }
-    if (t.closest(".mobile-nav a")) $("#mobileNav").classList.remove("open");
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayers(); });
 
@@ -489,34 +545,26 @@
     fillZones();
   });
   $("#returnsLink").addEventListener("click", (e) => { e.preventDefault(); openLayer("#infoModal"); });
-  $("#menuBtn").addEventListener("click", () => $("#mobileNav").classList.toggle("open"));
+  $("#menuBtn").addEventListener("click", () => openLayer("#menuDrawer"));
 
-  // search (header bar + shop field stay in sync)
   const searchbar = $("#searchbar");
-  $("#searchBtn").addEventListener("click", () => { searchbar.classList.toggle("open"); if (searchbar.classList.contains("open")) $("#searchInput").focus(); });
-  $("#searchClose").addEventListener("click", () => searchbar.classList.remove("open"));
-  function onSearch(v, from) {
-    state.query = v;
-    if (from !== "shop") $("#shopSearch").value = v;
-    if (from !== "top") $("#searchInput").value = v;
-    renderProducts();
-  }
-  $("#searchInput").addEventListener("input", (e) => {
-    onSearch(e.target.value, "top");
-    $("#shop").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  $("#shopSearch").addEventListener("input", (e) => onSearch(e.target.value, "shop"));
+  const endSearch = () => { searchbar.classList.remove("open"); if (state.query) { state.query = ""; $("#searchInput").value = ""; renderProducts(); } };
+  $("#searchBtn").addEventListener("click", () => { if (searchbar.classList.contains("open")) endSearch(); else { searchbar.classList.add("open"); $("#searchInput").focus(); } });
+  $("#searchClose").addEventListener("click", endSearch);
+  $("#searchInput").addEventListener("input", (e) => { state.query = e.target.value; renderProducts(); window.scrollTo({ top: 0, behavior: "instant" }); });
   $("#sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; renderProducts(); });
 
   $("#joinForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const name = $("#joinName").value.trim();
-    openExternal(waUrl(`Hi Pretty Petunia! My name is ${name}. Please add me to your broadcast list for new arrivals & deals 💕`));
+    openExternal(waUrl(`Hi Pretty Petunia! My name is ${name}. Please add me to your broadcast list for new arrivals & deals`));
   });
 
   /* ---------- Init ---------- */
   wireStaticLinks();
-  renderCategories();
+  renderMenu();
+  renderHome();
   initCurrency();
+  route(true);
   renderAll();
 })();
