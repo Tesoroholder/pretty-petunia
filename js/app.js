@@ -103,7 +103,7 @@
   // Words must match from their start, so "men" does not find "women".
   const EXTRA = { pants: "trousers", tops: "tee tshirt", jackets: "outerwear", innerwear: "inners inner underwear undies", briefs: "panties knickers", sleepwear: "pajamas pyjamas nightwear" };
   const index = Object.fromEntries(PRODUCTS.map((p) =>
-    [p.id, " " + [p.name, labelOf(p), typeOf(p)?.label, EXTRA[p.category], EXTRA[p.type], ...(p.colors || []).map((c) => c.name)].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ")]));
+    [p.id, " " + [p.name, labelOf(p), typeOf(p)?.label, EXTRA[p.category], EXTRA[p.type], (p.sizes.includes("XXL") || p.sizes === SZ.waistPlus) ? "plus size curvy xxl" : "", ...(p.colors || []).map((c) => c.name)].join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ")]));
   const words = () => state.query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
   function visibleProducts() {
