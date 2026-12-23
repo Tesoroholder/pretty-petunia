@@ -88,14 +88,15 @@
         `<li><a href="${href(d.id, c.id, s.id)}">${esc(s.label)}</a></li>`).join("")}</ul>` : ""}</li>`).join("");
   }
   function renderHome() {
-    $("#deptPanels").innerHTML = COLLECTION.map((d) =>
-      `<a class="panel" href="${href(d.id)}"><img src="${esc(d.image)}" alt=""><span>${esc(d.label)}</span></a>`).join("");
-    const w = COLLECTION[0], dresses = w.cats.find((c) => c.id === "dresses");
+    const w = COLLECTION[0];
+    $("#deptPanels").innerHTML = HOME_PANELS.map((x) =>
+      `<a class="panel" href="${href(w.id, x.cat)}"><img src="${esc(x.image)}" alt=""><span>${esc(x.label)}</span></a>`).join("");
+    const dresses = w.cats.find((c) => c.id === "dresses");
     $("#dressTypes").innerHTML = (dresses?.subs || []).map((s) => {
       const p = PRODUCTS.find((x) => x.dept === w.id && x.category === dresses.id && x.type === s.id);
       return p ? `<a class="tile" href="${href(w.id, dresses.id, s.id)}">${media({ ...p, name: s.label + " dresses" })}<span>${esc(s.label)}</span></a>` : "";
     }).join("");
-    $("#footerCats").innerHTML = COLLECTION.map((d) => `<li><a href="${href(d.id)}">${esc(d.label)}</a></li>`).join("") + '<li><a href="#shop">View all</a></li>';
+    $("#footerCats").innerHTML = HOME_PANELS.map((x) => `<li><a href="${href(w.id, x.cat)}">${esc(x.label)}</a></li>`).join("") + '<li><a href="#shop">View all</a></li>';
   }
 
   /* ---------- Products ---------- */
@@ -163,7 +164,7 @@
       ? link("View all", href(d), !cat) + dept.cats.map((x) => link(x.label, href(d, x.id), x === cat)).join("")
       : link("View all", "#shop", true) + COLLECTION.map((x) => link(x.label, href(x.id), false)).join("");
     $("#typeLinks").innerHTML = !q && cat?.subs ? link("All", href(d, c), !type) + cat.subs.map((x) => link(x.label, href(d, c, x.id), x === type)).join("") : "";
-    $$(".nav a").forEach((a) => a.classList.toggle("active", !q && a.getAttribute("href") === "#" + d));
+    $$(".nav a").forEach((a) => a.classList.toggle("active", !q && a.getAttribute("href") === href(...(state.path || []).slice(0, 2))));
     $("#shopCount").textContent = home ? "" : `${list.length} item${list.length === 1 ? "" : "s"}`;
 
     const split = !home && !q && state.sort === "featured" && groups();
@@ -180,7 +181,7 @@
   const PAGE_TITLE = document.title;
   function route(first) {
     const raw = location.hash.slice(1);
-    const [d, c, t] = raw.split("/");
+    const [d, c, t] = (raw === "shop" && COLLECTION.length === 1 ? COLLECTION[0].id : raw).split("/");
     const dept = deptOf(d);
     if (dept) {
       const cat = dept.cats.find((x) => x.id === c);

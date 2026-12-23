@@ -56,7 +56,7 @@ body[data-view="home"] .browse-only, body[data-view="browse"] .home-only { displ
 .menu__more { border-top: 1px solid var(--line); margin-top: 1.2rem !important; padding-top: 1rem !important; }
 .menu__more a { display: block; padding: .45rem 0; color: #555; }
 
-/* home: women / men / kids */
+/* home: three large photos */
 .panels { display: grid; grid-template-columns: repeat(3, 1fr); }
 .panel { position: relative; height: min(78vh, 760px); overflow: hidden; background: #eee; }
 .panel img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; transition: transform .6s; }

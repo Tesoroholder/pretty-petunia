@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pretty Petunia | Teen Fashion in Ghana</title>
-  <meta name="description" content="Pretty Petunia: hoodies, tees, jeans, dresses, sneakers and more for teens, with a kids section too. Order on WhatsApp, pay with Mobile Money. Delivery across Ghana and abroad." />
+  <title>Pretty Petunia | Teen Girls' Fashion in Ghana</title>
+  <meta name="description" content="Pretty Petunia: dresses, tops, hoodies, jeans, skirts, sneakers and bags for teen girls and young ladies. Order on WhatsApp, pay with Mobile Money. Delivery across Ghana and abroad." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -42,9 +42,11 @@
     <div class="header__left">
       <button class="icon-btn" id="menuBtn" aria-label="Open menu"><svg><use href="#i-menu"/></svg></button>
       <nav class="nav" aria-label="Main">
-        <a href="#women">Women</a>
-        <a href="#men">Men</a>
-        <a href="#kids">Kids</a>
+        <a href="#women">Shop All</a>
+        <a href="#women/dresses">Dresses</a>
+        <a href="#women/tops">Tops</a>
+        <a href="#women/jeans">Jeans</a>
+        <a href="#women/shoes">Shoes</a>
       </nav>
     </div>
     <a href="#top" class="logo" aria-label="Pretty Petunia home">Pretty Petunia</a>
@@ -65,8 +67,8 @@
 </header>
 
 <main>
-  <!-- Women / Men / Kids -->
-  <section class="home-only panels" id="deptPanels" aria-label="Shop by department"></section>
+  <!-- Large photos (HOME_PANELS in js/products.js) -->
+  <section class="home-only panels" id="deptPanels" aria-label="Shop by type"></section>
 
   <!-- Shop: "New In" on the home page, otherwise the chosen section -->
   <section class="section shop" id="shop">
@@ -145,12 +147,12 @@
     <div class="container">
       <div class="section__head">
         <h2>Size Guide</h2>
-        <p class="section__sub">UK and EU sizes. Body measurements in inches, foot length and height in cm.</p>
+        <p class="section__sub">UK and EU sizes. Body measurements in inches, foot length in cm.</p>
       </div>
       <div class="size-wrap">
         <div class="table-scroll">
           <table class="size-table">
-            <caption>Women</caption>
+            <caption>Clothes</caption>
             <thead><tr><th>Size</th><th>UK</th><th>Bust</th><th>Waist</th><th>Hips</th></tr></thead>
             <tbody>
               <tr><td>XS</td><td>6</td><td>31–32</td><td>24–25</td><td>34–35</td></tr>
@@ -159,32 +161,6 @@
               <tr><td>L</td><td>14</td><td>38–40</td><td>31–33</td><td>41–43</td></tr>
               <tr><td>XL</td><td>16</td><td>41–43</td><td>34–36</td><td>44–46</td></tr>
               <tr><td>XXL</td><td>18</td><td>44–46</td><td>37–39</td><td>47–49</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-scroll">
-          <table class="size-table">
-            <caption>Men</caption>
-            <thead><tr><th>Size</th><th>Chest</th><th>Waist</th></tr></thead>
-            <tbody>
-              <tr><td>XS</td><td>32–34</td><td>26–28</td></tr>
-              <tr><td>S</td><td>35–37</td><td>29–31</td></tr>
-              <tr><td>M</td><td>38–40</td><td>32–33</td></tr>
-              <tr><td>L</td><td>40–42</td><td>34–35</td></tr>
-              <tr><td>XL</td><td>42–44</td><td>36–38</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-scroll">
-          <table class="size-table">
-            <caption>Kids</caption>
-            <thead><tr><th>Age</th><th>Height (cm)</th></tr></thead>
-            <tbody>
-              <tr><td>2–3Y</td><td>92–98</td></tr>
-              <tr><td>4–5Y</td><td>104–110</td></tr>
-              <tr><td>6–7Y</td><td>116–122</td></tr>
-              <tr><td>8–9Y</td><td>128–134</td></tr>
-              <tr><td>10–11Y</td><td>140–146</td></tr>
             </tbody>
           </table>
         </div>
@@ -199,10 +175,6 @@
               <tr><td>39</td><td>6</td><td>25</td></tr>
               <tr><td>40</td><td>6.5</td><td>25.5</td></tr>
               <tr><td>41</td><td>7</td><td>26</td></tr>
-              <tr><td>42</td><td>8</td><td>26.5</td></tr>
-              <tr><td>43</td><td>9</td><td>27.5</td></tr>
-              <tr><td>44</td><td>10</td><td>28</td></tr>
-              <tr><td>45</td><td>10.5</td><td>29</td></tr>
             </tbody>
           </table>
         </div>
@@ -214,7 +186,7 @@
   <section class="section about" id="about">
     <div class="container">
       <h2>About Pretty Petunia</h2>
-      <p>Fresh, affordable fashion for teenagers: hoodies, tees, jeans, dresses and sneakers, plus a section for kids. Choose your pieces, send your order on WhatsApp and we deliver across Ghana and abroad.</p>
+      <p>Fresh, affordable fashion for teen girls and young ladies: dresses, tops, hoodies, jeans, skirts and sneakers. Choose your pieces, send your order on WhatsApp and we deliver across Ghana and abroad.</p>
       <form class="join__form" id="joinForm">
         <input type="text" id="joinName" aria-label="Your first name" placeholder="Your first name" required />
         <button class="btn btn--primary" type="submit">Get new arrivals on WhatsApp</button>
@@ -247,7 +219,7 @@
   <div class="container footer__grid">
     <div>
       <div class="footer__logo">Pretty Petunia</div>
-      <p>Teen fashion, plus kids. Delivered across Ghana and abroad.</p>
+      <p>Teen girls' fashion. Delivered across Ghana and abroad.</p>
       <div class="socials socials--light" data-socials></div>
     </div>
     <div><h4>Shop</h4><ul id="footerCats"></ul></div>
