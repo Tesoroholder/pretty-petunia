@@ -161,6 +161,22 @@ a.contact-card:hover { transform: none; border-color: #000; }
 .form input:focus, .form select:focus, .form textarea:focus { box-shadow: none; }
 .summary { background: #f7f7f7; }
 
+/* innerwear size guide */
+.inner-guide { margin-top: 3rem; padding-top: 2.4rem; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+.inner-guide h3 { margin: 0 0 .4rem; font-weight: 400; font-size: 1.5rem; }
+.measure { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin: 1.4rem 0; }
+.measure figure { margin: 0; padding: 1.4rem; border: 1px solid var(--line); display: flex; gap: 1.4rem; align-items: center; }
+.measure svg { width: 210px; max-width: 45%; flex: none; }
+.measure .g { fill: #f7f7f7; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+.measure .m { fill: none; stroke: #b00020; stroke-width: 2; stroke-dasharray: 6 5; }
+.measure text { font-size: 15px; fill: #b00020; }
+.measure figcaption { display: grid; gap: .5rem; font-size: .9rem; }
+.size-table small { display: block; color: var(--muted); }
+.inner-guide .btn { margin-top: 1rem; }
+.size-help { display: inline-flex; align-items: center; gap: .4rem; margin-top: .8rem; padding: .3rem 0; border: 0; background: none; font: inherit; font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.size-help + p { margin: 0; }
+@media (max-width: 860px) { .measure { grid-template-columns: 1fr; } }
+
 @media (max-width: 1180px) { .nav { display: none; } }
 @media (max-width: 1000px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) {

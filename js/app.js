@@ -206,10 +206,17 @@
     renderPd();
     openLayer("#productModal");
   }
+  // Size help: the customer types measurements into a ready-made message.
+  const sizeHelpUrl = (p) => waUrl(`Hi ${STORE.name}! Please help me choose my innerwear size.\n\nItem: ${p ? p.name : ""}\n${
+    !p || p.type !== "briefs" ? "Bust: \n" : ""}${
+    !p || p.type === "bras" || p.type === "sports" ? "Under bust: \n" : ""}${
+    !p || p.type === "briefs" || p.type === "sleepwear" ? "Waist: \nHips: \n" : ""}\n(Measurements only, in inches or cm. Please do not send photos.)`);
+  $("#sizeHelp").addEventListener("click", (e) => { e.preventDefault(); openExternal(sizeHelpUrl()); });
   function renderPd() {
     const { p, size, color, qty } = pd;
     const on = state.wish.includes(p.id);
-    const clothing = !["shoes", "bags", "accessories"].includes(p.category);
+    const inner = p.category === "innerwear";
+    const clothing = !inner && !["shoes", "bags", "accessories"].includes(p.category);
     $("#pdContent").innerHTML = `
       <div class="pd__media">${media(p)}</div>
       <div class="pd__info">
@@ -220,8 +227,9 @@
         ${p.category === "innerwear" ? `<p class="muted small">No returns or exchanges on innerwear, for hygiene reasons. Wrong or damaged item? Message us within 48 hours.</p>` : ""}
         ${p.colors.length ? `<div><div class="opt-label">Colour: ${esc(color)}</div>
           <div class="opts">${p.colors.map((c) => `<button class="opt opt--color${c.name === color ? " active" : ""}" data-color="${esc(c.name)}"><i style="background:${c.hex}"></i>${esc(c.name)}</button>`).join("")}</div></div>` : ""}
-        <div><div class="opt-label"><span>Size${size ? ": " + esc(size) : ""}</span>${p.sizes.length > 1 ? `<a href="#size-guide" data-close>Size guide</a>` : ""}</div>
-          <div class="opts">${p.sizes.map((s) => `<button class="opt${s === size ? " active" : ""}" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+        <div><div class="opt-label"><span>Size${size ? ": " + esc(size) : ""}</span>${p.sizes.length > 1 ? `<a href="#${inner ? "innerwear-size" : "size-guide"}" data-close>Size guide</a>` : ""}</div>
+          <div class="opts">${p.sizes.map((s) => `<button class="opt${s === size ? " active" : ""}" data-size="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+          ${inner && p.sizes.length > 1 ? `<button class="size-help" id="pdSize"><svg class="ico"><use href="#i-ruler"/></svg> Size help on WhatsApp</button><p class="muted small">Send measurements only, no photos.</p>` : ""}</div>
         <div class="pd__actions">
           <div class="qty"><button data-q="-1" aria-label="Decrease">−</button><span>${qty}</span><button data-q="1" aria-label="Increase">+</button></div>
           <button class="btn btn--primary" id="pdAdd"><svg class="ico"><use href="#i-bag"/></svg> Add to Bag</button>
@@ -246,6 +254,8 @@
       addToCart(pd.p.id, pd.size, pd.color, pd.qty);
       closeLayers();
       openLayer("#cartDrawer");
+    } else if (t.id === "pdSize") {
+      openExternal(sizeHelpUrl(pd.p));
     } else if (t.id === "pdWa") {
       const p = pd.p;
       openExternal(waUrl(`Hi Pretty Petunia! I'm interested in:\n\n*${p.name}*\nPrice: ${fmt(p.price)}\nColour: ${pd.color || "-"}\nSize: ${pd.size || "(please advise)"}\nQty: ${pd.qty}\n\nIs it available?`));
@@ -534,7 +544,7 @@
     if (t.closest("[data-close]") || t === $("#overlay")) {
       const anchor = t.closest('a[href^="#"]');
       closeLayers();
-      if (anchor) { e.preventDefault(); $(anchor.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" }); }
+      if (anchor) { e.preventDefault(); $(anchor.getAttribute("href"))?.scrollIntoView({ behavior: "instant" }); }
     }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayers(); });
