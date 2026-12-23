@@ -217,6 +217,7 @@
         <h3>${esc(p.name)}</h3>
         ${priceHtml(p)}
         <p class="pd__desc">${esc(p.description || "")}</p>
+        ${p.category === "innerwear" ? `<p class="muted small">No returns or exchanges on innerwear, for hygiene reasons. Wrong or damaged item? Message us within 48 hours.</p>` : ""}
         ${p.colors.length ? `<div><div class="opt-label">Colour: ${esc(color)}</div>
           <div class="opts">${p.colors.map((c) => `<button class="opt opt--color${c.name === color ? " active" : ""}" data-color="${esc(c.name)}"><i style="background:${c.hex}"></i>${esc(c.name)}</button>`).join("")}</div></div>` : ""}
         <div><div class="opt-label"><span>Size${size ? ": " + esc(size) : ""}</span>${p.sizes.length > 1 ? `<a href="#size-guide" data-close>Size guide</a>` : ""}</div>
